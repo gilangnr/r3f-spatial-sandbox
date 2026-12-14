@@ -1,0 +1,330 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root,
+.app-root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: #141215;
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  color: #f5ebd6;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-root {
+  position: relative;
+}
+
+canvas {
+  display: block;
+  touch-action: none;
+}
+
+/* ---- Top HUD ---- */
+.hud-top {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 10;
+  transition: opacity 0.25s ease;
+}
+
+.hud-top.is-dimmed {
+  opacity: 0.25;
+}
+
+.hud-left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.hud-pills-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud-pill {
+  appearance: none;
+  background: rgba(18, 16, 20, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #ece8e1;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.hud-pill:hover {
+  background: rgba(34, 30, 38, 0.85);
+}
+
+.hud-pill.is-active-warm {
+  background: rgba(212, 152, 78, 0.34);
+  border-color: rgba(246, 213, 155, 0.55);
+  color: #fff6e5;
+}
+
+/* ---- GTA-Style Minimap ---- */
+.minimap-wrap {
+  width: 154px;
+  height: 116px;
+  background: rgba(16, 15, 19, 0.76);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+
+.minimap-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ---- Weather Pills ---- */
+.weather-pills {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(18, 16, 20, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 4px;
+}
+
+.weather-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: rgba(240, 236, 228, 0.68);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.weather-btn:hover {
+  color: #fff;
+}
+
+.weather-btn.is-active {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+/* ---- Virtual Analog Joystick ---- */
+.joystick-base {
+  position: fixed;
+  left: 22px;
+  bottom: 22px;
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  background: rgba(20, 18, 22, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  z-index: 15;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.joystick-knob {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(245, 235, 214, 0.85);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+/* ---- Minimal Focus Control Bar ---- */
+.focus-bar {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(18, 16, 20, 0.84);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  padding: 6px 8px 6px 14px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+  z-index: 20;
+  max-width: calc(100vw - 24px);
+}
+
+.focus-info {
+  font-size: 12.5px;
+  color: #f3eadb;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.focus-nav-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.focus-back-btn {
+  appearance: none;
+  border: none;
+  background: #e2a856;
+  color: #18130e;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ---- Envelope Letter Modal ---- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 9, 12, 0.64);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  z-index: 30;
+}
+
+.letter-modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: 82dvh;
+  overflow-y: auto;
+  background: #f4e8d1;
+  background-image: radial-gradient(circle at 20% 15%, rgba(255, 252, 245, 0.65) 0%, transparent 50%);
+  color: #2b2118;
+  border-radius: 6px;
+  padding: 34px 30px 28px;
+  box-shadow: 0 28px 65px rgba(0, 0, 0, 0.65), inset 0 0 32px rgba(173, 138, 86, 0.2);
+  border: 1px solid rgba(139, 108, 66, 0.3);
+  font-family: "Lora", Georgia, serif;
+}
+
+.letter-tag {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #8c2323;
+  margin-bottom: 8px;
+}
+
+.letter-title {
+  font-family: "Caveat", cursive;
+  font-size: 30px;
+  margin: 0 0 14px;
+  color: #241911;
+}
+
+.letter-body p {
+  margin: 0 0 1.1em;
+  font-size: 15.5px;
+  line-height: 1.8;
+}
+
+.letter-footer {
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.letter-sign {
+  font-family: "Caveat", cursive;
+  font-size: 28px;
+  margin: 0;
+}
+
+.modal-close {
+  appearance: none;
+  border: 1px solid rgba(92, 73, 56, 0.25);
+  background: rgba(255, 250, 240, 0.92);
+  color: #2b2118;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+@media (max-width: 560px) {
+  .minimap-wrap {
+    width: 124px;
+    height: 94px;
+  }
+  .joystick-base {
+    width: 96px;
+    height: 96px;
+    left: 16px;
+    bottom: 16px;
+  }
+  .joystick-knob {
+    width: 40px;
+    height: 40px;
+  }
+}
