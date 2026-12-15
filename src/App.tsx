@@ -3,6 +3,7 @@ import { HomieScene } from "./scene/HomieScene";
 import { useRoomStore } from "./store/useRoomStore";
 import { HudOverlay } from "./ui/HudOverlay";
 import { LetterModal } from "./ui/LetterModal";
+import { OrientationGuard } from "./ui/OrientationGuard";
 
 export function App() {
   useEffect(() => {
@@ -23,6 +24,7 @@ export function App() {
       <HomieScene />
       <HudOverlay />
       <LetterModal />
+      <OrientationGuard />
     </main>
   );
 }
