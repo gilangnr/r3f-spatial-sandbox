@@ -194,9 +194,9 @@ export function PlayerController() {
       const rawY = 1.05 + Math.sin(cameraRigInput.pitch) * camDist;
       const rawZ = playerTelemetry.z + Math.cos(cameraRigInput.yaw) * Math.cos(cameraRigInput.pitch) * camDist;
 
-      // Clamp camera inside outer room/balcony envelope so walls don't block the view
+      // Clamp camera inside outer room/balcony envelope so walls and ceiling don't block the view
       const clampedX = THREE.MathUtils.clamp(rawX, -4.2, 3.05);
-      const clampedY = THREE.MathUtils.clamp(rawY, 0.65, 2.85);
+      const clampedY = THREE.MathUtils.clamp(rawY, 0.65, 2.72);
       const clampedZ = THREE.MathUtils.clamp(rawZ, -1.95, 3.22);
 
       const targetCam = new THREE.Vector3(clampedX, clampedY, clampedZ);

@@ -12,6 +12,8 @@ import { playerTelemetry, useRoomStore } from "../store/useRoomStore";
 
 export function RoomShell() {
   const cycleWeather = useRoomStore((s) => s.cycleWeather);
+  const ceilingLightOn = useRoomStore((s) => s.ceilingLightOn);
+  const toggleCeilingLight = useRoomStore((s) => s.toggleCeilingLight);
   const slidingDoorRef = useRef<THREE.Group>(null);
 
   const plasterTex = useMemo(() => createPlasterWallTexture(), []);
@@ -269,6 +271,83 @@ export function RoomShell() {
         <mesh position={[0.43, -0.05, -0.035]}>
           <boxGeometry args={[0.022, 0.22, 0.03]} />
           <meshStandardMaterial color="#2a2a2e" metalness={0.7} roughness={0.3} />
+        </mesh>
+      </group>
+
+      {/* ---- CEILING / PLAFON + RECESSED COVE TRAY + CEILING LAMP ---- */}
+      <group>
+        {/* Main top ceiling slab */}
+        <mesh position={[0, H + 0.06, 0]} castShadow receiveShadow>
+          <boxGeometry args={[6.7, 0.12, 4.5]} />
+          <meshStandardMaterial color="#ebe6dd" roughness={0.92} />
+        </mesh>
+        {/* Recessed drop-ceiling perimeter molding (plafon tray) */}
+        <mesh position={[0, H - 0.04, -1.92]} receiveShadow>
+          <boxGeometry args={[6.4, 0.08, 0.36]} />
+          <meshStandardMaterial color="#e5dfd5" roughness={0.9} />
+        </mesh>
+        <mesh position={[0, H - 0.04, 1.92]} receiveShadow>
+          <boxGeometry args={[6.4, 0.08, 0.36]} />
+          <meshStandardMaterial color="#e5dfd5" roughness={0.9} />
+        </mesh>
+        <mesh position={[-3.02, H - 0.04, 0]} receiveShadow>
+          <boxGeometry args={[0.36, 0.08, 3.48]} />
+          <meshStandardMaterial color="#e5dfd5" roughness={0.9} />
+        </mesh>
+        <mesh position={[3.02, H - 0.04, 0]} receiveShadow>
+          <boxGeometry args={[0.36, 0.08, 3.48]} />
+          <meshStandardMaterial color="#e5dfd5" roughness={0.9} />
+        </mesh>
+
+        {/* Flush Modern Ceiling Lamp */}
+        <group
+          position={[0, H - 0.03, 0]}
+          onClick={(e) => {
+            e.stopPropagation();
+            toggleCeilingLight();
+          }}
+        >
+          <mesh castShadow>
+            <cylinderGeometry args={[0.31, 0.32, 0.055, 32]} />
+            <meshStandardMaterial color="#b89368" roughness={0.58} />
+          </mesh>
+          <mesh position={[0, -0.02, 0]}>
+            <cylinderGeometry args={[0.26, 0.26, 0.03, 32]} />
+            <meshStandardMaterial
+              color="#fff6e6"
+              emissive={ceilingLightOn ? "#ffefd1" : "#000000"}
+              emissiveIntensity={ceilingLightOn ? 0.95 : 0}
+              roughness={0.4}
+            />
+          </mesh>
+          {ceilingLightOn && <pointLight position={[0, -0.22, 0]} color="#fff1da" intensity={3.4} distance={9.5} decay={1.2} />}
+        </group>
+      </group>
+
+      {/* ---- WALL LIGHT SWITCH NEAR SLIDING DOOR (x: 0.98, y: 1.24, z: 2.09) ---- */}
+      <group
+        position={[0.98, 1.24, 2.09]}
+        onClick={(e) => {
+          e.stopPropagation();
+          toggleCeilingLight();
+        }}
+      >
+        <RoundedBox args={[0.1, 0.14, 0.02]} radius={0.006} smoothness={2} castShadow>
+          <meshStandardMaterial color="#f2ede4" roughness={0.5} />
+        </RoundedBox>
+        <RoundedBox
+          args={[0.044, 0.068, 0.024]}
+          radius={0.004}
+          smoothness={2}
+          position={[0, 0, -0.008]}
+          rotation={[ceilingLightOn ? -0.22 : 0.22, 0, 0]}
+        >
+          <meshStandardMaterial color="#e2dcd1" roughness={0.42} />
+        </RoundedBox>
+        {/* Subtle warm locator dot when ceiling light is off */}
+        <mesh position={[0, 0.046, -0.011]}>
+          <sphereGeometry args={[0.0045, 8, 8]} />
+          <meshBasicMaterial color={ceilingLightOn ? "#6bb878" : "#ffb661"} />
         </mesh>
       </group>
     </group>

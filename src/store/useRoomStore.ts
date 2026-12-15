@@ -40,6 +40,7 @@ export interface FocusVectors {
 interface RoomState {
   weather: WeatherMode;
   lampOn: boolean;
+  ceilingLightOn: boolean;
   isPlayingMusic: boolean;
   cameraMode: CameraMode;
   prevCameraMode: CameraMode;
@@ -57,6 +58,7 @@ interface RoomState {
   setWeather: (w: WeatherMode) => void;
   cycleWeather: () => void;
   toggleLamp: () => void;
+  toggleCeilingLight: () => void;
   toggleMusic: () => void;
   toggleCameraMode: () => void;
   sitOnChair: () => void;
@@ -74,6 +76,7 @@ interface RoomState {
 export const useRoomStore = create<RoomState>((set) => ({
   weather: "senja",
   lampOn: true,
+  ceilingLightOn: true,
   isPlayingMusic: false,
   cameraMode: "third",
   prevCameraMode: "third",
@@ -95,6 +98,7 @@ export const useRoomStore = create<RoomState>((set) => ({
       return { weather: order[(order.indexOf(s.weather) + 1) % order.length] };
     }),
   toggleLamp: () => set((s) => ({ lampOn: !s.lampOn })),
+  toggleCeilingLight: () => set((s) => ({ ceilingLightOn: !s.ceilingLightOn })),
   toggleMusic: () => set((s) => ({ isPlayingMusic: !s.isPlayingMusic })),
   toggleCameraMode: () =>
     set((s) => ({
