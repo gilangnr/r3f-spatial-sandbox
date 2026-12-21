@@ -11,6 +11,7 @@ export function App() {
       if (e.key === "Escape") {
         const s = useRoomStore.getState();
         if (s.activeLetterId) s.closeLetter();
+        else if (s.isRelayoutMode) s.toggleRelayoutMode();
         else if (s.focus.type !== "none") s.exitFocus();
         else if (s.isSitting) s.standUp();
       }

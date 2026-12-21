@@ -62,16 +62,15 @@ export function WeatherFX() {
     return g;
   }, []);
 
-  // 3D Rain particles outside over the balcony
+  // 3D Rain particles outside over the 290x220 balcony
   const rainGeo = useMemo(() => {
-    const count = 420;
+    const count = 360;
     const arr = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      // Spread outside left & bottom balcony
       const inBottom = i % 2 === 0;
-      arr[i * 3] = inBottom ? -5.5 + Math.random() * 10 : -5.8 + Math.random() * 2.4;
-      arr[i * 3 + 1] = Math.random() * 5.2;
-      arr[i * 3 + 2] = inBottom ? 2.25 + Math.random() * 3.2 : -3.0 + Math.random() * 6.5;
+      arr[i * 3] = inBottom ? -2.9 + Math.random() * 5.0 : -3.1 + Math.random() * 1.4;
+      arr[i * 3 + 1] = Math.random() * 4.5;
+      arr[i * 3 + 2] = inBottom ? 1.2 + Math.random() * 2.0 : -1.5 + Math.random() * 3.8;
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(arr, 3));

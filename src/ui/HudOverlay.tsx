@@ -4,6 +4,7 @@ import { PHOTO_LIST } from "../data/photos";
 import { TIMELINE } from "../data/timeline";
 import { useRoomStore, WeatherMode } from "../store/useRoomStore";
 import { Minimap } from "./Minimap";
+import { RelayoutToolbar } from "./RelayoutToolbar";
 import { VirtualJoystick } from "./VirtualJoystick";
 
 export function HudOverlay() {
@@ -13,6 +14,8 @@ export function HudOverlay() {
   const toggleCameraMode = useRoomStore((s) => s.toggleCameraMode);
   const isSitting = useRoomStore((s) => s.isSitting);
   const standUp = useRoomStore((s) => s.standUp);
+  const isRelayoutMode = useRoomStore((s) => s.isRelayoutMode);
+  const toggleRelayoutMode = useRoomStore((s) => s.toggleRelayoutMode);
   const isPlayingMusic = useRoomStore((s) => s.isPlayingMusic);
   const toggleMusic = useRoomStore((s) => s.toggleMusic);
   const focus = useRoomStore((s) => s.focus);
@@ -25,7 +28,7 @@ export function HudOverlay() {
 
   const events = useMemo(() => computeCalendarEvents(), []);
   const isFocused = focus.type !== "none";
-  const showControls = !isFocused && activeLetterId === null;
+  const showControls = !isFocused && activeLetterId === null && !isRelayoutMode;
 
   let focusTitle = "";
   if (focus.type === "calendar") {
@@ -41,23 +44,33 @@ export function HudOverlay() {
     <>
       <div className={`hud-top ${isFocused ? "is-dimmed" : ""}`}>
         <div className="hud-left-col">
-          <Minimap />
+          {!isRelayoutMode && <Minimap />}
           <div className="hud-pills-row">
-            {isSitting ? (
-              <button type="button" className="hud-pill is-active-warm" onClick={standUp}>
-                Berdiri
-              </button>
-            ) : (
-              <button type="button" className="hud-pill" onClick={toggleCameraMode}>
-                {cameraMode === "third" ? "3rd Person" : "1st Person"}
+            {!isRelayoutMode &&
+              (isSitting ? (
+                <button type="button" className="hud-pill is-active-warm" onClick={standUp}>
+                  Berdiri
+                </button>
+              ) : (
+                <button type="button" className="hud-pill" onClick={toggleCameraMode}>
+                  {cameraMode === "third" ? "3rd Person" : "1st Person"}
+                </button>
+              ))}
+            {!isRelayoutMode && (
+              <button
+                type="button"
+                className={`hud-pill ${isPlayingMusic ? "is-active-warm" : ""}`}
+                onClick={toggleMusic}
+              >
+                {isPlayingMusic ? "Vinyl ♪" : "Vinyl"}
               </button>
             )}
             <button
               type="button"
-              className={`hud-pill ${isPlayingMusic ? "is-active-warm" : ""}`}
-              onClick={toggleMusic}
+              className={`hud-pill ${isRelayoutMode ? "is-active-warm" : ""}`}
+              onClick={toggleRelayoutMode}
             >
-              {isPlayingMusic ? "Vinyl ♪" : "Vinyl"}
+              {isRelayoutMode ? "Relayout: On" : "Relayout"}
             </button>
           </div>
         </div>
@@ -118,6 +131,8 @@ export function HudOverlay() {
           </button>
         </div>
       )}
+      {/* Top-Down 3D Relayout Toolbar */}
+      <RelayoutToolbar />
     </>
   );
 }

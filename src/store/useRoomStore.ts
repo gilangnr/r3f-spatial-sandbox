@@ -1,5 +1,13 @@
 import { create } from "zustand";
 import * as THREE from "three";
+import {
+  clampItemInsideRoom,
+  DEFAULT_LAYOUT,
+  ItemTransform,
+  LayoutItemId,
+  RoomLayout,
+} from "../data/layout";
+import { resolvePlayerCollision } from "../data/colliders";
 
 export type WeatherMode = "senja" | "malam" | "hujan";
 export type CameraMode = "third" | "first";
@@ -10,26 +18,61 @@ export type FocusMode =
   | { type: "photo"; photoIdx: number }
   | { type: "mirror" };
 
-// Shared high-frequency mutable telemetry (read at 60fps by Minimap & Mirror without React re-renders)
+const LAYOUT_STORAGE_KEY = "homie_room_layout_v1";
+
+function loadSavedLayout(): RoomLayout {
+  try {
+    const raw = localStorage.getItem(LAYOUT_STORAGE_KEY);
+    if (!raw) return structuredClone(DEFAULT_LAYOUT);
+    const parsed = JSON.parse(raw) as Partial<RoomLayout>;
+    const merged: RoomLayout = structuredClone(DEFAULT_LAYOUT);
+    for (const key of Object.keys(DEFAULT_LAYOUT) as LayoutItemId[]) {
+      const candidate = parsed[key];
+      if (
+        candidate &&
+        typeof candidate.x === "number" &&
+        typeof candidate.z === "number" &&
+        typeof candidate.rotY === "number"
+      ) {
+        merged[key] = clampItemInsideRoom(key, candidate.x, candidate.z, candidate.rotY);
+      }
+    }
+    return merged;
+  } catch {
+    return structuredClone(DEFAULT_LAYOUT);
+  }
+}
+
+function saveLayout(layout: RoomLayout) {
+  try {
+    localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(layout));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export const playerTelemetry = {
-  x: -0.35,
-  z: 0.25,
-  yaw: 0.75,
+  x: -0.25,
+  z: 0.05,
+  yaw: 1.05,
   isMoving: false,
   walkPhase: 0,
   doorOpen: 0,
 };
 
-// Shared analog stick input vector (-1..1)
 export const analogInput = {
   x: 0,
   y: 0,
 };
 
-// Shared camera orbit angles (yaw/pitch) modified by mouse/touch drag
 export const cameraRigInput = {
-  yaw: -0.55,
-  pitch: 0.36,
+  yaw: -1.15,
+  pitch: 0.34,
+};
+
+export const relayoutDragOffset = {
+  x: 0,
+  z: 0,
 };
 
 export interface FocusVectors {
@@ -55,6 +98,12 @@ interface RoomState {
   nearMirror: boolean;
   guitarWiggleTrigger: number;
 
+  // Relayout mode state
+  isRelayoutMode: boolean;
+  selectedItemId: LayoutItemId | null;
+  draggingItemId: LayoutItemId | null;
+  layout: RoomLayout;
+
   setWeather: (w: WeatherMode) => void;
   cycleWeather: () => void;
   toggleLamp: () => void;
@@ -71,6 +120,12 @@ interface RoomState {
   setCalendarEventIdx: (idx: number) => void;
   setProximity: (flags: { nearDesk?: boolean; nearGuitar?: boolean; nearMirror?: boolean }) => void;
   triggerGuitar: () => void;
+
+  toggleRelayoutMode: () => void;
+  selectItem: (id: LayoutItemId | null) => void;
+  setDraggingItem: (id: LayoutItemId | null) => void;
+  updateItemTransform: (id: LayoutItemId, patch: Partial<ItemTransform>) => void;
+  resetLayout: () => void;
 }
 
 export const useRoomStore = create<RoomState>((set) => ({
@@ -91,6 +146,11 @@ export const useRoomStore = create<RoomState>((set) => ({
   nearMirror: false,
   guitarWiggleTrigger: 0,
 
+  isRelayoutMode: false,
+  selectedItemId: null,
+  draggingItemId: null,
+  layout: loadSavedLayout(),
+
   setWeather: (weather) => set({ weather }),
   cycleWeather: () =>
     set((s) => {
@@ -107,11 +167,13 @@ export const useRoomStore = create<RoomState>((set) => ({
     })),
   sitOnChair: () =>
     set((s) => {
-      cameraRigInput.yaw = -Math.PI / 2;
+      const chair = s.layout.chair;
+      // Chair faces local -Z rotated by chair.rotY
+      cameraRigInput.yaw = chair.rotY;
       cameraRigInput.pitch = 0.16;
-      playerTelemetry.x = 1.83;
-      playerTelemetry.z = -1.24;
-      playerTelemetry.yaw = Math.PI / 2;
+      playerTelemetry.x = chair.x;
+      playerTelemetry.z = chair.z;
+      playerTelemetry.yaw = chair.rotY + Math.PI;
       return {
         isSitting: true,
         prevCameraMode: s.isSitting ? s.prevCameraMode : s.cameraMode,
@@ -123,8 +185,13 @@ export const useRoomStore = create<RoomState>((set) => ({
   standUp: () =>
     set((s) => {
       if (!s.isSitting) return s;
-      playerTelemetry.x = 1.42;
-      playerTelemetry.z = -1.24;
+      const chair = s.layout.chair;
+      // Step slightly behind/to the side of chair
+      const backX = chair.x + Math.sin(chair.rotY) * 0.42;
+      const backZ = chair.z + Math.cos(chair.rotY) * 0.42;
+      const safe = resolvePlayerCollision(backX, backZ, playerTelemetry.doorOpen, s.layout);
+      playerTelemetry.x = safe.x;
+      playerTelemetry.z = safe.z;
       return {
         isSitting: false,
         cameraMode: s.prevCameraMode,
@@ -138,4 +205,52 @@ export const useRoomStore = create<RoomState>((set) => ({
   setCalendarEventIdx: (idx) => set({ calendarEventIdx: idx }),
   setProximity: (flags) => set((s) => ({ ...s, ...flags })),
   triggerGuitar: () => set((s) => ({ guitarWiggleTrigger: s.guitarWiggleTrigger + 1 })),
+
+  toggleRelayoutMode: () =>
+    set((s) => {
+      const nextMode = !s.isRelayoutMode;
+      if (!nextMode) {
+        saveLayout(s.layout);
+        // Ensure player isn't trapped inside newly moved furniture
+        const safe = resolvePlayerCollision(
+          playerTelemetry.x,
+          playerTelemetry.z,
+          playerTelemetry.doorOpen,
+          s.layout
+        );
+        playerTelemetry.x = safe.x;
+        playerTelemetry.z = safe.z;
+      }
+      return {
+        isRelayoutMode: nextMode,
+        selectedItemId: null,
+        draggingItemId: null,
+        isSitting: false,
+        cameraMode: nextMode ? s.cameraMode : s.prevCameraMode,
+        focus: { type: "none" },
+        focusVectors: null,
+        activeLetterId: null,
+      };
+    }),
+  selectItem: (selectedItemId) => set({ selectedItemId }),
+  setDraggingItem: (draggingItemId) => set({ draggingItemId }),
+  updateItemTransform: (id, patch) =>
+    set((s) => {
+      const cur = s.layout[id];
+      const clamped = clampItemInsideRoom(
+        id,
+        patch.x ?? cur.x,
+        patch.z ?? cur.z,
+        patch.rotY ?? cur.rotY
+      );
+      const nextLayout = { ...s.layout, [id]: clamped };
+      saveLayout(nextLayout);
+      return { layout: nextLayout };
+    }),
+  resetLayout: () =>
+    set(() => {
+      const fresh = structuredClone(DEFAULT_LAYOUT);
+      saveLayout(fresh);
+      return { layout: fresh, selectedItemId: null, draggingItemId: null };
+    }),
 }));

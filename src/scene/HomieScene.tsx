@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { useRoomStore } from "../store/useRoomStore";
 import { PlayerController } from "./PlayerController";
+import { RelayoutDragSystem } from "./RelayoutDragSystem";
 import { RoomShell } from "./RoomShell";
 import { WeatherFX } from "./WeatherFX";
 import { BedZone } from "./zones/BedZone";
@@ -34,15 +35,19 @@ function LocalEnvironment() {
 
 export function HomieScene() {
   const exitFocus = useRoomStore((s) => s.exitFocus);
+  const selectItem = useRoomStore((s) => s.selectItem);
 
   return (
     <Canvas
       shadows
       dpr={[1, 1.75]}
-      camera={{ fov: 50, near: 0.05, far: 45, position: [-0.8, 1.9, 2.2] }}
+      camera={{ fov: 58, near: 0.04, far: 45, position: [-0.85, 1.42, 0.92] }}
       gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }}
       onPointerMissed={() => {
-        if (useRoomStore.getState().focus.type !== "none") {
+        const s = useRoomStore.getState();
+        if (s.isRelayoutMode) {
+          selectItem(null);
+        } else if (s.focus.type !== "none") {
           exitFocus();
         }
       }}
@@ -54,6 +59,7 @@ export function HomieScene() {
       <RoomProps />
       <DeskZone />
       <PlayerController />
+      <RelayoutDragSystem />
     </Canvas>
   );
 }

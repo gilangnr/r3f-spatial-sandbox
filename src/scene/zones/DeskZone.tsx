@@ -15,6 +15,7 @@ import {
   makePolaroidTexture,
   makeRoundedRectShape,
 } from "../../utils/textures";
+import { RelayoutItem } from "../RelayoutItem";
 
 interface HitBox {
   idx: number;
@@ -41,6 +42,7 @@ export function DeskZone() {
   const setCalendarEventIdx = useRoomStore((s) => s.setCalendarEventIdx);
   const nearDesk = useRoomStore((s) => s.nearDesk);
   const sitOnChair = useRoomStore((s) => s.sitOnChair);
+  const isRelayoutMode = useRoomStore((s) => s.isRelayoutMode);
 
   const tabletScreenRef = useRef<THREE.Mesh>(null);
   const calSheetRef = useRef<THREE.Mesh>(null);
@@ -310,6 +312,7 @@ export function DeskZone() {
   });
 
   const handleTabletClick = (e: ThreeEvent<MouseEvent>) => {
+    if (isRelayoutMode) return;
     e.stopPropagation();
     if (focus.type === "tablet" && e.uv) {
       const cx = e.uv.x * 1024;
@@ -339,6 +342,7 @@ export function DeskZone() {
   };
 
   const handleCalendarClick = (e: ThreeEvent<MouseEvent>) => {
+    if (isRelayoutMode) return;
     e.stopPropagation();
     if (focus.type === "calendar") {
       setCalendarEventIdx((calendarEventIdx + 1) % events.length);
@@ -352,6 +356,7 @@ export function DeskZone() {
   };
 
   const handlePhotoClick = (e: ThreeEvent<MouseEvent>, idx: number) => {
+    if (isRelayoutMode) return;
     e.stopPropagation();
     const mesh = photoMeshRefs.current[idx];
     const p = PHOTO_LIST[idx];
@@ -362,316 +367,321 @@ export function DeskZone() {
   };
 
   const envelopePositions: [number, number, number, number][] = [
-    [-0.14, 0.884, 0.16, -0.14],
-    [0.14, 0.884, 0.19, 0.2],
-    [0.39, 0.884, 0.14, -0.28],
+    [-0.1, 0.774, 0.12, -0.14],
+    [0.11, 0.774, 0.14, 0.2],
+    [0.31, 0.774, 0.1, -0.28],
   ];
 
-  // Placed at top-right of room (x: 2.75, z: -1.24), rotated -90° so local +Z faces -X (into the room)
   return (
-    <group position={[2.75, 0, -1.24]} rotation={[0, -Math.PI / 2, 0]}>
-      {/* ---- DESK FRAME & WOODEN TOP ---- */}
-      <RoundedBox args={[1.56, 0.052, 0.78]} radius={0.012} smoothness={4} position={[0, 0.85, 0]} castShadow receiveShadow>
-        <meshStandardMaterial map={oakTex} roughness={0.58} />
-      </RoundedBox>
-      {/* Leather Desk Mat */}
-      <RoundedBox args={[1.1, 0.005, 0.45]} radius={0.0025} smoothness={2} position={[0, 0.878, 0.06]} receiveShadow>
-        <meshStandardMaterial color="#382820" roughness={0.82} />
-      </RoundedBox>
-
-      {/* Metal Legs */}
-      {[
-        [-0.74, 0.42, -0.34],
-        [-0.74, 0.42, 0.34],
-        [0.74, 0.42, -0.34],
-        [0.74, 0.42, 0.34],
-      ].map(([lx, ly, lz], i) => (
-        <RoundedBox key={i} args={[0.032, 0.83, 0.032]} radius={0.006} position={[lx, ly, lz]} castShadow>
-          <meshStandardMaterial color="#222225" metalness={0.45} roughness={0.45} />
+    <group>
+      {/* ---- MOVABLE DESK + DESK ITEMS + WIRE GRID ---- */}
+      <RelayoutItem id="desk">
+        <RoundedBox args={[1.16, 0.044, 0.55]} radius={0.01} smoothness={4} position={[0, 0.74, 0]} castShadow receiveShadow>
+          <meshStandardMaterial map={oakTex} roughness={0.58} />
         </RoundedBox>
-      ))}
+        <RoundedBox args={[0.84, 0.005, 0.36]} radius={0.0025} smoothness={2} position={[0, 0.764, 0.04]} receiveShadow>
+          <meshStandardMaterial color="#382820" roughness={0.82} />
+        </RoundedBox>
 
-      {/* ---- ERGONOMIC CHAIR IN FRONT OF DESK (Click to Sit!) ---- */}
-      <group
-        position={[0, 0, 0.92]}
-        rotation={[0, 0.14, 0]}
-        onClick={(e) => {
-          e.stopPropagation();
-          sitOnChair();
-        }}
-      >
-        {[0, 1, 2, 3].map((i) => {
-          const ang = (i * Math.PI) / 2 + Math.PI / 4;
-          return (
-            <mesh
-              key={i}
-              position={[Math.cos(ang) * 0.18, 0.16, Math.sin(ang) * 0.18]}
-              rotation={[-Math.sin(ang) * 0.72, 0, Math.cos(ang) * 0.72]}
-              castShadow
-            >
-              <cylinderGeometry args={[0.015, 0.013, 0.48, 10]} />
-              <meshStandardMaterial color="#222225" metalness={0.45} roughness={0.45} />
-            </mesh>
-          );
-        })}
-        <mesh position={[0, 0.38, 0]}>
-          <cylinderGeometry args={[0.025, 0.025, 0.26, 12]} />
-          <meshStandardMaterial color="#222225" metalness={0.45} roughness={0.45} />
-        </mesh>
-        {[0, 1, 2, 3].map((i) => (
-          <RoundedBox key={i} args={[0.45, 0.07, 0.11]} radius={0.024} smoothness={3} position={[0, 0.52, -0.16 + i * 0.11]} castShadow>
-            <meshStandardMaterial
-              color="#2a2a30"
-              roughness={0.48}
-              emissive={nearDesk ? "#e2a856" : "#000000"}
-              emissiveIntensity={nearDesk ? 0.06 : 0}
-            />
+        {[
+          [-0.54, 0.36, -0.24],
+          [-0.54, 0.36, 0.24],
+          [0.54, 0.36, -0.24],
+          [0.54, 0.36, 0.24],
+        ].map(([lx, ly, lz], i) => (
+          <RoundedBox key={i} args={[0.026, 0.72, 0.026]} radius={0.005} position={[lx, ly, lz]} castShadow>
+            <meshStandardMaterial color="#222225" metalness={0.45} roughness={0.45} />
           </RoundedBox>
         ))}
-        <group position={[0, 0.54, 0.22]} rotation={[0.15, 0, 0]}>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <RoundedBox key={i} args={[0.43, 0.108, 0.07]} radius={0.024} smoothness={3} position={[0, 0.08 + i * 0.105, 0]} castShadow>
-              <meshStandardMaterial color="#2a2a30" roughness={0.48} />
-            </RoundedBox>
-          ))}
-        </group>
-      </group>
 
-      {/* ---- TABLET ON STAND + STYLUS ---- */}
-      <group position={[0.02, 0.88, -0.08]}>
-        <RoundedBox args={[0.16, 0.009, 0.15]} radius={0.004} position={[0, 0.0045, 0]} castShadow>
-          <meshStandardMaterial color="#a2a8b4" metalness={0.7} roughness={0.28} />
-        </RoundedBox>
-        <RoundedBox args={[0.055, 0.16, 0.012]} radius={0.004} position={[0, 0.085, -0.04]} rotation={[0.28, 0, 0]} castShadow>
-          <meshStandardMaterial color="#a2a8b4" metalness={0.7} roughness={0.28} />
-        </RoundedBox>
-        <group position={[0, 0.175, 0.015]} rotation={[-0.42, 0, 0]}>
-          <mesh geometry={tabletFrameGeo} position={[0, 0, -0.0045]} castShadow onClick={handleTabletClick}>
+        {/* ---- TABLET ON STAND + STYLUS ---- */}
+        <group position={[0.01, 0.764, -0.05]} scale={0.82}>
+          <RoundedBox args={[0.16, 0.009, 0.15]} radius={0.004} position={[0, 0.0045, 0]} castShadow>
+            <meshStandardMaterial color="#a2a8b4" metalness={0.7} roughness={0.28} />
+          </RoundedBox>
+          <RoundedBox args={[0.055, 0.16, 0.012]} radius={0.004} position={[0, 0.085, -0.04]} rotation={[0.28, 0, 0]} castShadow>
+            <meshStandardMaterial color="#a2a8b4" metalness={0.7} roughness={0.28} />
+          </RoundedBox>
+          <group position={[0, 0.175, 0.015]} rotation={[-0.42, 0, 0]}>
+            <mesh geometry={tabletFrameGeo} position={[0, 0, -0.0045]} castShadow onClick={handleTabletClick}>
+              <meshStandardMaterial
+                color="#222225"
+                metalness={0.45}
+                roughness={0.45}
+                emissive={nearDesk && !isRelayoutMode ? "#e2a856" : "#000000"}
+                emissiveIntensity={nearDesk && !isRelayoutMode ? 0.08 : 0}
+              />
+            </mesh>
+            <mesh ref={tabletScreenRef} position={[0, 0, 0.0075]} onClick={handleTabletClick}>
+              <planeGeometry args={[0.39, 0.262]} />
+              <meshBasicMaterial map={scrTex} transparent />
+            </mesh>
+          </group>
+        </group>
+
+        {/* Stylus beside tablet */}
+        <group position={[0.2, 0.77, 0.03]} rotation={[0, 0.45, Math.PI / 2]} scale={0.82}>
+          <mesh castShadow>
+            <cylinderGeometry args={[0.0065, 0.0065, 0.17, 12]} />
+            <meshStandardMaterial color="#f4f4f2" roughness={0.24} />
+          </mesh>
+        </group>
+
+        {/* ---- SPIRAL A-FRAME CALENDAR ---- */}
+        <group position={[-0.31, 0.764, -0.14]} rotation={[0, 0.16, 0]} scale={0.8} onClick={handleCalendarClick}>
+          <RoundedBox args={[0.24, 0.012, 0.13]} radius={0.004} position={[0, 0.006, 0]} castShadow>
+            <meshStandardMaterial color="#38383c" roughness={0.62} />
+          </RoundedBox>
+          <RoundedBox args={[0.24, 0.18, 0.01]} radius={0.004} position={[0, 0.095, 0.032]} rotation={[-0.28, 0, 0]} castShadow>
+            <meshStandardMaterial color="#38383c" roughness={0.62} />
+          </RoundedBox>
+          <RoundedBox args={[0.24, 0.18, 0.01]} radius={0.004} position={[0, 0.095, -0.032]} rotation={[0.28, 0, 0]} castShadow>
+            <meshStandardMaterial color="#38383c" roughness={0.62} />
+          </RoundedBox>
+          {[-2, -1, 0, 1, 2].map((r) => (
+            <mesh key={r} position={[r * 0.042, 0.185, 0.004]} rotation={[0, Math.PI / 2, 0]}>
+              <torusGeometry args={[0.014, 0.0032, 8, 18]} />
+              <meshStandardMaterial color="#222225" metalness={0.5} roughness={0.4} />
+            </mesh>
+          ))}
+          <mesh ref={calSheetRef} position={[0, 0.095, 0.04]} rotation={[-0.28, 0, 0]}>
+            <planeGeometry args={[0.222, 0.164]} />
             <meshStandardMaterial
-              color="#222225"
-              metalness={0.45}
-              roughness={0.45}
-              emissive={nearDesk ? "#e2a856" : "#000000"}
-              emissiveIntensity={nearDesk ? 0.08 : 0}
+              map={calTex}
+              roughness={0.72}
+              emissive={nearDesk && !isRelayoutMode ? "#ffe0b2" : "#000000"}
+              emissiveIntensity={nearDesk && !isRelayoutMode ? 0.08 : 0}
             />
           </mesh>
-          <mesh ref={tabletScreenRef} position={[0, 0, 0.0075]} onClick={handleTabletClick}>
-            <planeGeometry args={[0.39, 0.262]} />
-            <meshBasicMaterial map={scrTex} transparent />
-          </mesh>
         </group>
-      </group>
 
-      {/* Stylus beside tablet */}
-      <group position={[0.25, 0.886, 0.03]} rotation={[0, 0.45, Math.PI / 2]}>
-        <mesh castShadow>
-          <cylinderGeometry args={[0.0065, 0.0065, 0.17, 12]} />
-          <meshStandardMaterial color="#f4f4f2" roughness={0.24} />
-        </mesh>
-      </group>
-
-      {/* ---- SPIRAL A-FRAME CALENDAR ---- */}
-      <group position={[-0.42, 0.88, -0.2]} rotation={[0, 0.16, 0]} onClick={handleCalendarClick}>
-        <RoundedBox args={[0.24, 0.012, 0.13]} radius={0.004} position={[0, 0.006, 0]} castShadow>
-          <meshStandardMaterial color="#38383c" roughness={0.62} />
-        </RoundedBox>
-        <RoundedBox args={[0.24, 0.18, 0.01]} radius={0.004} position={[0, 0.095, 0.032]} rotation={[-0.28, 0, 0]} castShadow>
-          <meshStandardMaterial color="#38383c" roughness={0.62} />
-        </RoundedBox>
-        <RoundedBox args={[0.24, 0.18, 0.01]} radius={0.004} position={[0, 0.095, -0.032]} rotation={[0.28, 0, 0]} castShadow>
-          <meshStandardMaterial color="#38383c" roughness={0.62} />
-        </RoundedBox>
-        {[-2, -1, 0, 1, 2].map((r) => (
-          <mesh key={r} position={[r * 0.042, 0.185, 0.004]} rotation={[0, Math.PI / 2, 0]}>
-            <torusGeometry args={[0.014, 0.0032, 8, 18]} />
-            <meshStandardMaterial color="#222225" metalness={0.5} roughness={0.4} />
-          </mesh>
-        ))}
-        <mesh ref={calSheetRef} position={[0, 0.095, 0.04]} rotation={[-0.28, 0, 0]}>
-          <planeGeometry args={[0.222, 0.164]} />
-          <meshStandardMaterial
-            map={calTex}
-            roughness={0.72}
-            emissive={nearDesk ? "#ffe0b2" : "#000000"}
-            emissiveIntensity={nearDesk ? 0.08 : 0}
-          />
-        </mesh>
-      </group>
-
-      {/* ---- VINYL TURNTABLE ---- */}
-      <group
-        position={[0.52, 0.88, -0.14]}
-        rotation={[0, -0.12, 0]}
-        onClick={(e) => {
-          e.stopPropagation();
-          toggleMusic();
-        }}
-      >
-        <RoundedBox args={[0.35, 0.045, 0.29]} radius={0.012} position={[0, 0.022, 0]} castShadow>
-          <meshStandardMaterial color="#4a3121" roughness={0.5} />
-        </RoundedBox>
-        <group ref={vinylDiscRef} position={[-0.025, 0.05, 0]}>
-          <mesh>
-            <cylinderGeometry args={[0.112, 0.112, 0.006, 28]} />
-            <meshStandardMaterial color="#151518" roughness={0.25} metalness={0.4} />
-          </mesh>
-          <mesh>
-            <cylinderGeometry args={[0.036, 0.036, 0.008, 20]} />
-            <meshStandardMaterial color="#c95b42" roughness={0.58} />
-          </mesh>
-          <mesh>
-            <boxGeometry args={[0.065, 0.009, 0.01]} />
-            <meshBasicMaterial color="#f5ebd6" />
-          </mesh>
+        {/* ---- VINYL TURNTABLE ---- */}
+        <group
+          position={[0.38, 0.764, -0.08]}
+          rotation={[0, -0.12, 0]}
+          scale={0.78}
+          onClick={(e) => {
+            if (isRelayoutMode) return;
+            e.stopPropagation();
+            toggleMusic();
+          }}
+        >
+          <RoundedBox args={[0.35, 0.045, 0.29]} radius={0.012} position={[0, 0.022, 0]} castShadow>
+            <meshStandardMaterial color="#4a3121" roughness={0.5} />
+          </RoundedBox>
+          <group ref={vinylDiscRef} position={[-0.025, 0.05, 0]}>
+            <mesh>
+              <cylinderGeometry args={[0.112, 0.112, 0.006, 28]} />
+              <meshStandardMaterial color="#151518" roughness={0.25} metalness={0.4} />
+            </mesh>
+            <mesh>
+              <cylinderGeometry args={[0.036, 0.036, 0.008, 20]} />
+              <meshStandardMaterial color="#c95b42" roughness={0.58} />
+            </mesh>
+            <mesh>
+              <boxGeometry args={[0.065, 0.009, 0.01]} />
+              <meshBasicMaterial color="#f5ebd6" />
+            </mesh>
+          </group>
+          <group ref={tonearmRef} position={[0.125, 0.055, -0.088]}>
+            <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.01, 0.072]}>
+              <cylinderGeometry args={[0.0035, 0.0035, 0.155, 8]} />
+              <meshStandardMaterial color="#b0b4bc" metalness={0.72} roughness={0.26} />
+            </mesh>
+          </group>
         </group>
-        <group ref={tonearmRef} position={[0.125, 0.055, -0.088]}>
-          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.01, 0.072]}>
-            <cylinderGeometry args={[0.0035, 0.0035, 0.155, 8]} />
+
+        {/* ---- ARTICULATED DESK LAMP ---- */}
+        <group
+          position={[-0.45, 0.764, -0.16]}
+          scale={0.78}
+          onClick={(e) => {
+            if (isRelayoutMode) return;
+            e.stopPropagation();
+            toggleLamp();
+          }}
+        >
+          <mesh position={[0, 0.012, 0]} castShadow>
+            <cylinderGeometry args={[0.085, 0.095, 0.025, 20]} />
             <meshStandardMaterial color="#b0b4bc" metalness={0.72} roughness={0.26} />
           </mesh>
+          <RoundedBox args={[0.022, 0.36, 0.022]} radius={0.005} position={[0.05, 0.19, 0.03]} rotation={[0, 0, -0.25]} castShadow>
+            <meshStandardMaterial map={oakTex} roughness={0.6} />
+          </RoundedBox>
+          <RoundedBox args={[0.02, 0.34, 0.02]} radius={0.005} position={[-0.04, 0.45, 0.08]} rotation={[0.2, 0, 0.72]} castShadow>
+            <meshStandardMaterial map={oakTex} roughness={0.6} />
+          </RoundedBox>
+          <group position={[-0.18, 0.54, 0.14]} rotation={[0.2, 0, 0.48]}>
+            <mesh castShadow>
+              <cylinderGeometry args={[0.052, 0.128, 0.17, 24, 1, true]} />
+              <meshStandardMaterial color="#9ea4ae" metalness={0.78} roughness={0.25} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh position={[0, -0.045, 0]}>
+              <sphereGeometry args={[0.04, 14, 14]} />
+              <meshBasicMaterial color={lampOn ? "#ffe6b8" : "#55504a"} />
+            </mesh>
+            {lampOn && <pointLight color="#ffd08a" intensity={2.1} distance={3.5} position={[0, -0.1, 0]} />}
+          </group>
         </group>
-      </group>
 
-      {/* ---- ARTICULATED DESK LAMP ---- */}
-      <group
-        position={[-0.58, 0.88, -0.24]}
-        onClick={(e) => {
-          e.stopPropagation();
-          toggleLamp();
-        }}
-      >
-        <mesh position={[0, 0.012, 0]} castShadow>
-          <cylinderGeometry args={[0.085, 0.095, 0.025, 20]} />
-          <meshStandardMaterial color="#b0b4bc" metalness={0.72} roughness={0.26} />
-        </mesh>
-        <RoundedBox args={[0.022, 0.36, 0.022]} radius={0.005} position={[0.05, 0.19, 0.03]} rotation={[0, 0, -0.25]} castShadow>
-          <meshStandardMaterial map={oakTex} roughness={0.6} />
-        </RoundedBox>
-        <RoundedBox args={[0.02, 0.34, 0.02]} radius={0.005} position={[-0.04, 0.45, 0.08]} rotation={[0.2, 0, 0.72]} castShadow>
-          <meshStandardMaterial map={oakTex} roughness={0.6} />
-        </RoundedBox>
-        <group position={[-0.18, 0.54, 0.14]} rotation={[0.2, 0, 0.48]}>
-          <mesh castShadow>
-            <cylinderGeometry args={[0.052, 0.128, 0.17, 24, 1, true]} />
-            <meshStandardMaterial color="#9ea4ae" metalness={0.78} roughness={0.25} side={THREE.DoubleSide} />
+        {/* ---- COFFEE MUG ---- */}
+        <group position={[-0.24, 0.764, 0.04]} scale={0.82}>
+          <mesh position={[0, 0.05, 0]} castShadow>
+            <cylinderGeometry args={[0.048, 0.044, 0.1, 18]} />
+            <meshStandardMaterial color="#e6dfd3" roughness={0.36} />
           </mesh>
-          <mesh position={[0, -0.045, 0]}>
-            <sphereGeometry args={[0.04, 14, 14]} />
-            <meshBasicMaterial color={lampOn ? "#ffe6b8" : "#55504a"} />
+          <mesh position={[0.044, 0.052, 0]} rotation={[0, 0, -Math.PI / 2]}>
+            <torusGeometry args={[0.025, 0.006, 8, 16, Math.PI]} />
+            <meshStandardMaterial color="#e6dfd3" roughness={0.36} />
           </mesh>
-          {lampOn && <pointLight color="#ffd08a" intensity={2.1} distance={3.5} position={[0, -0.1, 0]} />}
         </group>
-      </group>
 
-      {/* ---- COFFEE MUG ---- */}
-      <group position={[-0.32, 0.88, 0.04]}>
-        <mesh position={[0, 0.05, 0]} castShadow>
-          <cylinderGeometry args={[0.048, 0.044, 0.1, 18]} />
-          <meshStandardMaterial color="#e6dfd3" roughness={0.36} />
-        </mesh>
-        <mesh position={[0.044, 0.052, 0]} rotation={[0, 0, -Math.PI / 2]}>
-          <torusGeometry args={[0.025, 0.006, 8, 16, Math.PI]} />
-          <meshStandardMaterial color="#e6dfd3" roughness={0.36} />
-        </mesh>
-      </group>
+        {/* ---- 3 ULTRA-THIN ENVELOPES ---- */}
+        {Object.values(LETTERS).map((letter, i) => {
+          const [ex, ey, ez, rotY] = envelopePositions[i];
+          return (
+            <group
+              key={letter.id}
+              position={[ex, ey, ez]}
+              rotation={[0, rotY, 0]}
+              scale={0.78}
+              onClick={(e) => {
+                if (isRelayoutMode) return;
+                e.stopPropagation();
+                openLetter(letter.id);
+              }}
+            >
+              <RoundedBox args={[0.22, 0.0035, 0.15]} radius={0.0014} castShadow receiveShadow>
+                <meshStandardMaterial
+                  color={letter.paperColor}
+                  roughness={0.82}
+                  emissive={nearDesk && !isRelayoutMode ? "#ffdfb0" : "#000000"}
+                  emissiveIntensity={nearDesk && !isRelayoutMode ? 0.1 : 0}
+                />
+              </RoundedBox>
+              <mesh geometry={envelopeFlapGeo} rotation={[Math.PI / 2, 0, 0]} position={[0, 0.0025, 0]}>
+                <meshStandardMaterial color={letter.flapColor} roughness={0.8} />
+              </mesh>
+              <mesh position={[0, 0.0036, 0.004]}>
+                <cylinderGeometry args={[0.018, 0.02, 0.0028, 16]} />
+                <meshStandardMaterial color={letter.sealColor} roughness={0.42} />
+              </mesh>
+            </group>
+          );
+        })}
 
-      {/* ---- 3 ULTRA-THIN ENVELOPES ---- */}
-      {Object.values(LETTERS).map((letter, i) => {
-        const [ex, ey, ez, rotY] = envelopePositions[i];
-        return (
-          <group
-            key={letter.id}
-            position={[ex, ey, ez]}
-            rotation={[0, rotY, 0]}
-            onClick={(e) => {
-              e.stopPropagation();
-              openLetter(letter.id);
-            }}
-          >
-            <RoundedBox args={[0.22, 0.0035, 0.15]} radius={0.0014} castShadow receiveShadow>
+        {/* ---- WIRE GRID WALL + 4 POLAROIDS + FAIRY LIGHTS ---- */}
+        <group position={[0, 1.44, -0.26]} scale={0.78}>
+          <RoundedBox args={[1.14, 0.014, 0.014]} radius={0.004} position={[0, 0.39, 0]}>
+            <meshStandardMaterial color="#1e1e22" metalness={0.6} roughness={0.36} />
+          </RoundedBox>
+          <RoundedBox args={[1.14, 0.014, 0.014]} radius={0.004} position={[0, -0.39, 0]}>
+            <meshStandardMaterial color="#1e1e22" metalness={0.6} roughness={0.36} />
+          </RoundedBox>
+          <RoundedBox args={[0.014, 0.78, 0.014]} radius={0.004} position={[-0.57, 0, 0]}>
+            <meshStandardMaterial color="#1e1e22" metalness={0.6} roughness={0.36} />
+          </RoundedBox>
+          <RoundedBox args={[0.014, 0.78, 0.014]} radius={0.004} position={[0.57, 0, 0]}>
+            <meshStandardMaterial color="#1e1e22" metalness={0.6} roughness={0.36} />
+          </RoundedBox>
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
+            <mesh key={`gv-${i}`} position={[-0.57 + (i / 10) * 1.14, 0, 0]}>
+              <cylinderGeometry args={[0.0028, 0.0028, 0.78, 6]} />
+              <meshStandardMaterial color="#1e1e22" metalness={0.6} roughness={0.36} />
+            </mesh>
+          ))}
+          {[1, 2, 3, 4, 5, 6].map((j) => (
+            <mesh key={`gh-${j}`} position={[0, -0.39 + (j / 7) * 0.78, 0]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.0028, 0.0028, 1.14, 6]} />
+              <meshStandardMaterial color="#1e1e22" metalness={0.6} roughness={0.36} />
+            </mesh>
+          ))}
+
+          {[-0.45, -0.25, -0.05, 0.15, 0.35, 0.48].map((fx, i) => (
+            <mesh key={`fl-${i}`} position={[fx, 0.36 - (i % 2) * 0.025, 0.016]}>
+              <sphereGeometry args={[0.015, 8, 8]} />
+              <meshBasicMaterial color="#ffe4a8" />
+            </mesh>
+          ))}
+
+          {PHOTO_LIST.map((p, idx) => (
+            <group
+              key={p.id}
+              position={[p.localPos[0], p.localPos[1], 0.018]}
+              rotation={[0, 0, p.rotZ]}
+              onClick={(e) => handlePhotoClick(e, idx)}
+            >
+              <RoundedBox args={[p.w, p.h, 0.0038]} radius={0.0015} castShadow>
+                <meshStandardMaterial color="#f7f4ec" roughness={0.85} />
+              </RoundedBox>
+              <mesh
+                ref={(el) => {
+                  photoMeshRefs.current[idx] = el;
+                }}
+                position={[0, 0, 0.0022]}
+              >
+                <planeGeometry args={[p.w - 0.004, p.h - 0.004]} />
+                <meshBasicMaterial map={photoTextures[idx]} />
+              </mesh>
+              <RoundedBox args={[0.016, 0.044, 0.016]} radius={0.003} position={[0, p.h / 2 - 0.004, 0.005]}>
+                <meshStandardMaterial color="#d4a977" roughness={0.7} />
+              </RoundedBox>
+              <mesh position={[0, p.h / 2 + 0.012, 0.013]}>
+                <sphereGeometry args={[0.01, 8, 8]} />
+                <meshStandardMaterial color="#c23434" roughness={0.45} />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      </RelayoutItem>
+
+      {/* ---- INDEPENDENT MOVABLE ERGONOMIC CHAIR (Click to Sit in normal mode, Drag in Relayout) ---- */}
+      <RelayoutItem id="chair">
+        <group
+          scale={0.84}
+          onClick={(e) => {
+            if (isRelayoutMode) return;
+            e.stopPropagation();
+            sitOnChair();
+          }}
+        >
+          {[0, 1, 2, 3].map((i) => {
+            const ang = (i * Math.PI) / 2 + Math.PI / 4;
+            return (
+              <mesh
+                key={i}
+                position={[Math.cos(ang) * 0.18, 0.16, Math.sin(ang) * 0.18]}
+                rotation={[-Math.sin(ang) * 0.72, 0, Math.cos(ang) * 0.72]}
+                castShadow
+              >
+                <cylinderGeometry args={[0.015, 0.013, 0.48, 10]} />
+                <meshStandardMaterial color="#222225" metalness={0.45} roughness={0.45} />
+              </mesh>
+            );
+          })}
+          <mesh position={[0, 0.38, 0]}>
+            <cylinderGeometry args={[0.025, 0.025, 0.26, 12]} />
+            <meshStandardMaterial color="#222225" metalness={0.45} roughness={0.45} />
+          </mesh>
+          {[0, 1, 2, 3].map((i) => (
+            <RoundedBox key={i} args={[0.45, 0.07, 0.11]} radius={0.024} smoothness={3} position={[0, 0.52, -0.16 + i * 0.11]} castShadow>
               <meshStandardMaterial
-                color={letter.paperColor}
-                roughness={0.82}
-                emissive={nearDesk ? "#ffdfb0" : "#000000"}
-                emissiveIntensity={nearDesk ? 0.1 : 0}
+                color="#2a2a30"
+                roughness={0.48}
+                emissive={nearDesk && !isRelayoutMode ? "#e2a856" : "#000000"}
+                emissiveIntensity={nearDesk && !isRelayoutMode ? 0.06 : 0}
               />
             </RoundedBox>
-            <mesh geometry={envelopeFlapGeo} rotation={[Math.PI / 2, 0, 0]} position={[0, 0.0025, 0]}>
-              <meshStandardMaterial color={letter.flapColor} roughness={0.8} />
-            </mesh>
-            <mesh position={[0, 0.0036, 0.004]}>
-              <cylinderGeometry args={[0.018, 0.02, 0.0028, 16]} />
-              <meshStandardMaterial color={letter.sealColor} roughness={0.42} />
-            </mesh>
+          ))}
+          <group position={[0, 0.54, 0.22]} rotation={[0.15, 0, 0]}>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <RoundedBox key={i} args={[0.43, 0.108, 0.07]} radius={0.024} smoothness={3} position={[0, 0.08 + i * 0.105, 0]} castShadow>
+                <meshStandardMaterial color="#2a2a30" roughness={0.48} />
+              </RoundedBox>
+            ))}
           </group>
-        );
-      })}
-
-      {/* ---- WIRE GRID WALL + 4 POLAROIDS + FAIRY LIGHTS (Against Right Wall) ---- */}
-      <group position={[0, 1.66, -0.39]}>
-        <RoundedBox args={[1.14, 0.014, 0.014]} radius={0.004} position={[0, 0.39, 0]}>
-          <meshStandardMaterial color="#1e1e22" metalness={0.6} roughness={0.36} />
-        </RoundedBox>
-        <RoundedBox args={[1.14, 0.014, 0.014]} radius={0.004} position={[0, -0.39, 0]}>
-          <meshStandardMaterial color="#1e1e22" metalness={0.6} roughness={0.36} />
-        </RoundedBox>
-        <RoundedBox args={[0.014, 0.78, 0.014]} radius={0.004} position={[-0.57, 0, 0]}>
-          <meshStandardMaterial color="#1e1e22" metalness={0.6} roughness={0.36} />
-        </RoundedBox>
-        <RoundedBox args={[0.014, 0.78, 0.014]} radius={0.004} position={[0.57, 0, 0]}>
-          <meshStandardMaterial color="#1e1e22" metalness={0.6} roughness={0.36} />
-        </RoundedBox>
-        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
-          <mesh key={`gv-${i}`} position={[-0.57 + (i / 10) * 1.14, 0, 0]}>
-            <cylinderGeometry args={[0.0028, 0.0028, 0.78, 6]} />
-            <meshStandardMaterial color="#1e1e22" metalness={0.6} roughness={0.36} />
-          </mesh>
-        ))}
-        {[1, 2, 3, 4, 5, 6].map((j) => (
-          <mesh key={`gh-${j}`} position={[0, -0.39 + (j / 7) * 0.78, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.0028, 0.0028, 1.14, 6]} />
-            <meshStandardMaterial color="#1e1e22" metalness={0.6} roughness={0.36} />
-          </mesh>
-        ))}
-
-        {/* Fairy lights */}
-        {[-0.45, -0.25, -0.05, 0.15, 0.35, 0.48].map((fx, i) => (
-          <mesh key={`fl-${i}`} position={[fx, 0.36 - (i % 2) * 0.025, 0.016]}>
-            <sphereGeometry args={[0.015, 8, 8]} />
-            <meshBasicMaterial color="#ffe4a8" />
-          </mesh>
-        ))}
-
-        {/* 4 Clipped Polaroids */}
-        {PHOTO_LIST.map((p, idx) => (
-          <group
-            key={p.id}
-            position={[p.localPos[0], p.localPos[1], 0.018]}
-            rotation={[0, 0, p.rotZ]}
-            onClick={(e) => handlePhotoClick(e, idx)}
-          >
-            <RoundedBox args={[p.w, p.h, 0.0038]} radius={0.0015} castShadow>
-              <meshStandardMaterial color="#f7f4ec" roughness={0.85} />
-            </RoundedBox>
-            <mesh
-              ref={(el) => {
-                photoMeshRefs.current[idx] = el;
-              }}
-              position={[0, 0, 0.0022]}
-            >
-              <planeGeometry args={[p.w - 0.004, p.h - 0.004]} />
-              <meshBasicMaterial map={photoTextures[idx]} />
-            </mesh>
-            <RoundedBox args={[0.016, 0.044, 0.016]} radius={0.003} position={[0, p.h / 2 - 0.004, 0.005]}>
-              <meshStandardMaterial color="#d4a977" roughness={0.7} />
-            </RoundedBox>
-            <mesh position={[0, p.h / 2 + 0.012, 0.013]}>
-              <sphereGeometry args={[0.01, 8, 8]} />
-              <meshStandardMaterial color="#c23434" roughness={0.45} />
-            </mesh>
-          </group>
-        ))}
-      </group>
+        </group>
+      </RelayoutItem>
     </group>
   );
 }
