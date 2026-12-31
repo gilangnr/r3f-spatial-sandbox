@@ -9,6 +9,8 @@ import {
 } from "../data/layout";
 import { resolvePlayerCollision } from "../data/colliders";
 
+import { CharacterId } from "../scene/GlbCharacter";
+
 export type WeatherMode = "senja" | "malam" | "hujan";
 export type CameraMode = "third" | "first";
 export type FocusMode =
@@ -19,6 +21,17 @@ export type FocusMode =
   | { type: "mirror" };
 
 const LAYOUT_STORAGE_KEY = "homie_room_layout_v1";
+const CHARACTER_STORAGE_KEY = "homie_character_v1";
+
+function loadSavedCharacter(): CharacterId {
+  try {
+    const raw = localStorage.getItem(CHARACTER_STORAGE_KEY);
+    if (raw === "cat" || raw === "anime") return raw;
+  } catch {
+    // ignore storage errors
+  }
+  return "cat";
+}
 
 function loadSavedLayout(): RoomLayout {
   try {
@@ -56,6 +69,10 @@ export const playerTelemetry = {
   z: 0.05,
   yaw: 1.05,
   isMoving: false,
+  moveSpeed: 0,
+  turnRate: 0,
+  turnCurvature: 0,
+  tailLag: 0,
   walkPhase: 0,
   doorOpen: 0,
 };
@@ -96,7 +113,10 @@ interface RoomState {
   nearDesk: boolean;
   nearGuitar: boolean;
   nearMirror: boolean;
+  nearWardrobe: boolean;
   guitarWiggleTrigger: number;
+  characterId: CharacterId;
+  wardrobeMenuOpen: boolean;
 
   // Relayout mode state
   isRelayoutMode: boolean;
@@ -118,8 +138,11 @@ interface RoomState {
   closeLetter: () => void;
   setActiveTimelineIdx: (idx: number) => void;
   setCalendarEventIdx: (idx: number) => void;
-  setProximity: (flags: { nearDesk?: boolean; nearGuitar?: boolean; nearMirror?: boolean }) => void;
+  setProximity: (flags: { nearDesk?: boolean; nearGuitar?: boolean; nearMirror?: boolean; nearWardrobe?: boolean }) => void;
   triggerGuitar: () => void;
+  setCharacterId: (id: CharacterId) => void;
+  openWardrobeMenu: () => void;
+  closeWardrobeMenu: () => void;
 
   toggleRelayoutMode: () => void;
   selectItem: (id: LayoutItemId | null) => void;
@@ -144,7 +167,10 @@ export const useRoomStore = create<RoomState>((set) => ({
   nearDesk: false,
   nearGuitar: false,
   nearMirror: false,
+  nearWardrobe: false,
   guitarWiggleTrigger: 0,
+  characterId: loadSavedCharacter(),
+  wardrobeMenuOpen: false,
 
   isRelayoutMode: false,
   selectedItemId: null,
@@ -205,6 +231,16 @@ export const useRoomStore = create<RoomState>((set) => ({
   setCalendarEventIdx: (idx) => set({ calendarEventIdx: idx }),
   setProximity: (flags) => set((s) => ({ ...s, ...flags })),
   triggerGuitar: () => set((s) => ({ guitarWiggleTrigger: s.guitarWiggleTrigger + 1 })),
+  setCharacterId: (characterId) => {
+    try {
+      localStorage.setItem(CHARACTER_STORAGE_KEY, characterId);
+    } catch {
+      // ignore storage errors
+    }
+    set({ characterId, wardrobeMenuOpen: false });
+  },
+  openWardrobeMenu: () => set({ wardrobeMenuOpen: true, focus: { type: "none" }, focusVectors: null }),
+  closeWardrobeMenu: () => set({ wardrobeMenuOpen: false }),
 
   toggleRelayoutMode: () =>
     set((s) => {
@@ -230,6 +266,7 @@ export const useRoomStore = create<RoomState>((set) => ({
         focus: { type: "none" },
         focusVectors: null,
         activeLetterId: null,
+        wardrobeMenuOpen: false,
       };
     }),
   selectItem: (selectedItemId) => set({ selectedItemId }),

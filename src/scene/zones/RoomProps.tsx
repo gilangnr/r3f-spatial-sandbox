@@ -10,8 +10,10 @@ import { RelayoutItem } from "../RelayoutItem";
 export function RoomProps() {
   const oakTex = useMemo(() => createOakWoodTexture(), []);
   const nearGuitar = useRoomStore((s) => s.nearGuitar);
+  const nearWardrobe = useRoomStore((s) => s.nearWardrobe);
   const guitarWiggleTrigger = useRoomStore((s) => s.guitarWiggleTrigger);
   const triggerGuitar = useRoomStore((s) => s.triggerGuitar);
+  const openWardrobeMenu = useRoomStore((s) => s.openWardrobeMenu);
   const isRelayoutMode = useRoomStore((s) => s.isRelayoutMode);
 
   const guitarRef = useRef<THREE.Group>(null);
@@ -80,29 +82,55 @@ export function RoomProps() {
     <group>
       {/* ---- TALL WARDROBE / LEMARI BAJU ---- */}
       <RelayoutItem id="wardrobe">
-        <RoundedBox args={[0.62, 1.72, 0.38]} radius={0.016} smoothness={3} position={[0, 0.87, 0]} castShadow receiveShadow>
-          <meshStandardMaterial map={oakTex} roughness={0.62} />
-        </RoundedBox>
-        <RoundedBox args={[0.65, 0.04, 0.41]} radius={0.01} smoothness={2} position={[0, 1.74, -0.01]} castShadow>
-          <meshStandardMaterial map={oakTex} roughness={0.58} />
-        </RoundedBox>
-        <RoundedBox args={[0.58, 0.07, 0.34]} radius={0.008} position={[0, 0.035, 0]}>
-          <meshStandardMaterial color="#4a3322" roughness={0.7} />
-        </RoundedBox>
-        {[-0.148, 0.148].map((dx, idx) => (
-          <group key={idx} position={[dx, 0.91, -0.192]}>
-            <RoundedBox args={[0.285, 1.58, 0.016]} radius={0.005} smoothness={2} castShadow>
-              <meshStandardMaterial map={oakTex} roughness={0.56} />
-            </RoundedBox>
-            <RoundedBox
-              args={[0.014, 0.18, 0.022]}
-              radius={0.004}
-              position={[idx === 0 ? 0.11 : -0.11, 0.04, -0.013]}
-            >
-              <meshStandardMaterial color="#2a2a2e" metalness={0.65} roughness={0.32} />
-            </RoundedBox>
-          </group>
-        ))}
+        <group
+          onClick={(e) => {
+            if (isRelayoutMode) return;
+            e.stopPropagation();
+            openWardrobeMenu();
+          }}
+          onPointerOver={(e) => {
+            if (isRelayoutMode) return;
+            e.stopPropagation();
+            document.body.style.cursor = "pointer";
+          }}
+          onPointerOut={() => {
+            document.body.style.cursor = "auto";
+          }}
+        >
+          <RoundedBox args={[0.62, 1.72, 0.38]} radius={0.016} smoothness={3} position={[0, 0.87, 0]} castShadow receiveShadow>
+            <meshStandardMaterial
+              map={oakTex}
+              roughness={0.62}
+              emissive={nearWardrobe && !isRelayoutMode ? "#f0c987" : "#000000"}
+              emissiveIntensity={nearWardrobe && !isRelayoutMode ? 0.08 : 0}
+            />
+          </RoundedBox>
+          <RoundedBox args={[0.65, 0.04, 0.41]} radius={0.01} smoothness={2} position={[0, 1.74, -0.01]} castShadow>
+            <meshStandardMaterial map={oakTex} roughness={0.58} />
+          </RoundedBox>
+          <RoundedBox args={[0.58, 0.07, 0.34]} radius={0.008} position={[0, 0.035, 0]}>
+            <meshStandardMaterial color="#4a3322" roughness={0.7} />
+          </RoundedBox>
+          {[-0.148, 0.148].map((dx, idx) => (
+            <group key={idx} position={[dx, 0.91, -0.192]}>
+              <RoundedBox args={[0.285, 1.58, 0.016]} radius={0.005} smoothness={2} castShadow>
+                <meshStandardMaterial
+                  map={oakTex}
+                  roughness={0.56}
+                  emissive={nearWardrobe && !isRelayoutMode ? "#f0c987" : "#000000"}
+                  emissiveIntensity={nearWardrobe && !isRelayoutMode ? 0.08 : 0}
+                />
+              </RoundedBox>
+              <RoundedBox
+                args={[0.014, 0.18, 0.022]}
+                radius={0.004}
+                position={[idx === 0 ? 0.11 : -0.11, 0.04, -0.013]}
+              >
+                <meshStandardMaterial color="#2a2a2e" metalness={0.65} roughness={0.32} />
+              </RoundedBox>
+            </group>
+          ))}
+        </group>
       </RelayoutItem>
 
       {/* ---- WOVEN LAUNDRY BASKET ---- */}

@@ -21,6 +21,10 @@ export function HudOverlay() {
   const focus = useRoomStore((s) => s.focus);
   const exitFocus = useRoomStore((s) => s.exitFocus);
   const activeLetterId = useRoomStore((s) => s.activeLetterId);
+  const wardrobeMenuOpen = useRoomStore((s) => s.wardrobeMenuOpen);
+  const characterId = useRoomStore((s) => s.characterId);
+  const setCharacterId = useRoomStore((s) => s.setCharacterId);
+  const closeWardrobeMenu = useRoomStore((s) => s.closeWardrobeMenu);
   const activeTimelineIdx = useRoomStore((s) => s.activeTimelineIdx);
   const calendarEventIdx = useRoomStore((s) => s.calendarEventIdx);
   const setCalendarEventIdx = useRoomStore((s) => s.setCalendarEventIdx);
@@ -28,7 +32,7 @@ export function HudOverlay() {
 
   const events = useMemo(() => computeCalendarEvents(), []);
   const isFocused = focus.type !== "none";
-  const showControls = !isFocused && activeLetterId === null && !isRelayoutMode;
+  const showControls = !isFocused && activeLetterId === null && !isRelayoutMode && !wardrobeMenuOpen;
 
   let focusTitle = "";
   if (focus.type === "calendar") {
@@ -91,6 +95,41 @@ export function HudOverlay() {
 
       {/* Virtual Analog Joystick (clean, zero hint text!) */}
       {showControls && <VirtualJoystick />}
+
+      {/* Minimal Wardrobe Character Picker */}
+      {wardrobeMenuOpen && !isRelayoutMode && (
+        <div className="wardrobe-backdrop" onClick={closeWardrobeMenu}>
+          <div className="wardrobe-picker" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Karakter">
+            <button
+              type="button"
+              className={`wardrobe-choice ${characterId === "cat" ? "is-selected" : ""}`}
+              onClick={() => setCharacterId("cat")}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 10V4l4 3h6l4-3v6a7 7 0 0 1-14 0z" />
+                <circle cx="9.5" cy="12" r="0.8" fill="currentColor" />
+                <circle cx="14.5" cy="12" r="0.8" fill="currentColor" />
+                <path d="M11 14.5l1 1 1-1" />
+              </svg>
+              <span>Kucing</span>
+            </button>
+            <button
+              type="button"
+              className={`wardrobe-choice ${characterId === "anime" ? "is-selected" : ""}`}
+              onClick={() => setCharacterId("anime")}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M5.5 20a6.5 6.5 0 0 1 13 0" />
+              </svg>
+              <span>Anime</span>
+            </button>
+            <button type="button" className="wardrobe-close" onClick={closeWardrobeMenu} aria-label="Tutup">
+              &#10005;
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Minimal Focus Bar ONLY when zoomed into Calendar / Tablet / Photo */}
       {isFocused && (
